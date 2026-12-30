@@ -1,0 +1,21 @@
+[package]
+name = "akri-wot-discovery"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+description = "Akri discovery handler for W3C Web of Things devices"
+default-run = "akri-wot-discovery"
+
+[dependencies]
+# Pinned: this is the same code the Akri 0.14.0 Agent speaks to.
+akri-discovery-utils = { git = "https://github.com/project-akri/akri", tag = "v0.14.0" }
+async-trait = "0.1"
+axum = "0.8"                 # simulated devices only
+env_logger = "0.11"
+log = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tonic = "0.13"

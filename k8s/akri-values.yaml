@@ -1,0 +1,17 @@
+# Helm settings: run Akri 0.14.0 with our handler as its custom handler.
+kubernetesDistro: k3s
+custom:
+  discovery:
+    enabled: true
+    name: akri-wot-discovery
+    image: { repository: akri-wot-discovery, tag: dev, pullPolicy: IfNotPresent }
+  configuration:
+    enabled: true
+    name: akri-wot
+    discoveryHandlerName: wot
+    discoveryDetails: |
+      things: ["http://pump-1.default:8080/.well-known/wot"]
+      pollIntervalSeconds: 5
+    # A stand-in app that gets the device. A real one would read the pump.
+    brokerPod:
+      image: { repository: nginx, tag: stable-alpine }
