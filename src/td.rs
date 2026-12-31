@@ -25,8 +25,20 @@ pub const REQUIRED_FIELDS: [&str; 4] = ["@context", "title", "security", "securi
 
 /// Turns the text of a Thing Description into a `Thing`, or says what is wrong with it.
 pub fn parse_td(text: &str) -> Result<Thing, TdError> {
-    let _ = text; // delete this line when you start
-    todo!("not written yet")
+    let v: serde_json::Value = serde_json::from_str(text).map_err(|_| TdError::NotJson)?;
+    for field in REQUIRED_FIELDS {
+        if v.get(field).is_none() {
+            return Err(TdError::MissingField(field));
+        }
+    }
+
+    let title = v["title"]
+        .as_str()
+        .ok_or(TdError::MissingField("title"))?
+        .to_string();
+    let id = v["id"].as_str().map(|s| s.to_string());
+
+    Ok(Thing { id, title })
 }
 
 #[cfg(test)]
