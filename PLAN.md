@@ -65,6 +65,8 @@ If time runs out, drop 5, then the Zion check.
 - Akri patches `h2` in its workspace. Cargo ignores a dependency's patches. We don't need it: the handler works with the Agent without it (tested 2026-12-30).
 - akri#867: the Agent can drop a handler for good if its first connection fails. Fix proposed in akri#869. If our handler vanishes after a restart, look here first.
 - akri#853: after an Agent restart, Instances can disappear for up to 10 minutes. Don't restart the Agent during measurements.
+- After a handler restart, the Agent deletes that handler's Instances (`discovery_configuration_controller.rs`, the `None` branch of `reconcile`), sometimes after the handler has reported again. We repeat the list for 15 s to get past it. Similar to akri#853. Keep this when the tracker replaces the polling loop in milestone 3.
+- WSL shuts down when idle, which restarts the whole cluster. Keep a WSL window open during measurements.
 - Akri doesn't document WSL2, but it works here: tested 2026-12-30 with `scripts/demo-debug-echo.sh`.
 - On first install the Akri controller can crash once with `storage is (re)initializing: TooManyRequests` (`controller/src/main.rs:42` unwraps a temporary error). Kubernetes restarts it and it recovers. Seen 2026-12-30. Possible small upstream fix.
 - Devices are checked one at a time, up to 5 s each, so a few slow ones could delay a whole round. Check them in parallel before measuring in milestone 4.
@@ -78,5 +80,5 @@ In Ubuntu 24.04 on WSL2, as root: `bash scripts/setup-wsl.sh LINUX_USER`. Instal
 - [x] Milestone 1, setup: Akri runs with fake devices
 - [ ] Milestone 1, explore: Asya can explain each part
 - [x] Milestone 2, scaffolding: Rust project, handler plumbing, simulated pump, tests, Kubernetes demo
-- [ ] Milestone 2: write `parse_td` in `src/td.rs` (5 tests), then run `scripts/demo-wot.sh`
+- [x] Milestone 2: `parse_td` in `src/td.rs` (5 tests). Demo passed 2026-12-30
 - [ ] Milestones 3 to 5

@@ -2,7 +2,7 @@
 
 Finds devices that describe themselves with [W3C Web of Things](https://www.w3.org/TR/wot-thing-description11/) and adds them to Kubernetes through [Akri](https://docs.akri.sh), so apps can ask for a device by name.
 
-**Status: in progress.** `parse_td` in `src/td.rs` is not written yet, so the handler can't find anything until it is.
+**Status: in progress, milestone 2 of 5.** It finds one simulated pump at a fixed address, hands it to an app, and notices when it goes away and comes back.
 
 ## Run it
 

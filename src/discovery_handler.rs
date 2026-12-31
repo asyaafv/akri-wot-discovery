@@ -9,7 +9,10 @@ use akri_discovery_utils::discovery::{
 use async_trait::async_trait;
 use log::{info, warn};
 use serde::Deserialize;
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 use tokio::sync::mpsc;
 use tonic::{Request, Response, Status};
 
@@ -22,6 +25,12 @@ pub struct WotDiscoveryDetails {
     #[serde(default = "default_poll_interval")]
     pub poll_interval_seconds: u64,
 }
+
+/// How long to keep repeating an unchanged list after the Agent connects.
+///
+/// When a handler restarts, the Agent deletes the devices it knew from it. That delete can land
+/// after our first report, and the Agent then waits up to 10 minutes before it looks again.
+const SETTLE_TIME: Duration = Duration::from_secs(15);
 
 fn default_poll_interval() -> u64 {
     10
@@ -61,6 +70,7 @@ impl DiscoveryHandler for WotDiscoveryHandler {
         tokio::spawn(async move {
             let mut ticks =
                 tokio::time::interval(Duration::from_secs(details.poll_interval_seconds));
+            let connected = Instant::now();
             let mut last_sent: Option<Vec<Device>> = None;
             loop {
                 tokio::select! {
@@ -70,8 +80,11 @@ impl DiscoveryHandler for WotDiscoveryHandler {
                 // Milestone 3 replaces this with the tracker. For now a Thing that
                 // fails one check is dropped straight away.
                 let devices = find_devices(&client, &details.things).await;
-                if last_sent.as_ref() != Some(&devices) {
+                let changed = last_sent.as_ref() != Some(&devices);
+                if changed {
                     info!("discover: {} Things online", devices.len());
+                }
+                if should_send(changed, connected.elapsed()) {
                     let response = DiscoverResponse {
                         devices: devices.clone(),
                     };
@@ -87,6 +100,10 @@ impl DiscoveryHandler for WotDiscoveryHandler {
         });
         Ok(Response::new(DiscoverStream::new(receiver)))
     }
+}
+
+fn should_send(changed: bool, since_connected: Duration) -> bool {
+    changed || since_connected < SETTLE_TIME
 }
 
 async fn find_devices(client: &reqwest::Client, urls: &[String]) -> Vec<Device> {
@@ -139,6 +156,13 @@ mod tests {
     fn a_misspelled_setting_is_an_error() {
         let d = deserialize_discovery_details::<WotDiscoveryDetails>("things: []\npollSeconds: 5");
         assert!(d.is_err());
+    }
+
+    #[test]
+    fn an_unchanged_list_is_repeated_only_while_the_agent_settles() {
+        assert!(should_send(false, Duration::from_secs(5)));
+        assert!(!should_send(false, SETTLE_TIME));
+        assert!(should_send(true, SETTLE_TIME));
     }
 
     // Placeholder behavior, see `to_device`. Change this test if Asya decides otherwise.
